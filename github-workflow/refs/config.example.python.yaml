@@ -1,0 +1,69 @@
+version: 2
+
+repository:
+  service_name: "<service-name>"
+  project_type: "python"
+  multi_service: false
+  service_path: "."
+
+workflow:
+  name: "docker-build-and-push"
+  file: ".github/workflows/docker-build.yml"
+  mode: "build-docker-push-summary"
+
+trigger:
+  branches:
+    main: "main"
+    build_others: true
+    include: []
+    exclude: []
+  paths:
+    enabled: false
+    include: []
+    exclude: []
+
+docker:
+  context: "."
+  dockerfile: "./Dockerfile"
+  target: ""
+  platform: "linux/amd64,linux/arm64"
+  build_args: []
+
+build:
+  enabled: true
+  tool: "pip"
+  workdir: "."
+  command: "python -m pip install -r requirements.txt"
+
+artifact:
+  enabled: false
+  paths: []
+  copy_to_docker_context: false
+
+image:
+  registry_host: "registry.digitalocean.com"
+  registry_name: "<registry-name>"
+  image_name: "<image-name>"
+  tags:
+    main:
+      - "main-${SHORT_SHA}"
+    others:
+      - "preview-${SAFE_BRANCH}-${SHORT_SHA}"
+    latest_on_main: false
+
+summary:
+  enabled: true
+  include:
+    - branch
+    - image
+    - tags
+    - dockerfile
+    - result
+
+review:
+  prefer_patch_existing: true
+  require_branch_aware_tags: true
+  require_registry_push: true
+  require_summary: true
+  require_least_permissions: true
+  deny_plaintext_secrets: true
